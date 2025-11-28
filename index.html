@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="en" class="light">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Digital Library - My Books</title>
+    <script>
+      window.FontAwesomeConfig = { autoReplaceSvg: "nest" };
+      // Check for saved theme preference
+      if (localStorage.getItem('theme') === 'dark' || 
+          (!localStorage.getItem('theme') && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+        document.documentElement.classList.add('dark');
+        document.documentElement.classList.remove('light');
+      }
+    </script>
+    <script
+      src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/js/all.min.js"
+      crossorigin="anonymous"
+      referrerpolicy="no-referrer"
+    ></script>
+    <script src="https://cdn.plot.ly/plotly-3.1.1.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="./src/css/style.css" />
+  </head>
+  <body class="bg-gray-50 dark:bg-gray-900 font-sans transition-colors duration-300">
+    <!-- Mobile Menu Overlay -->
+    <div id="mobile-overlay" class="fixed inset-0 bg-black/50 z-40 hidden lg:hidden" onclick="toggleMobileMenu()"></div>
+    
+    <!-- App Layout Container -->
+    <div class="flex h-screen overflow-hidden">
+      <!-- Fixed Sidebar -->
+      <aside
+        id="sidebar"
+        class="w-64 bg-gray-900 dark:bg-gray-950 text-white flex flex-col fixed left-0 top-0 h-full z-50 transform -translate-x-full lg:translate-x-0 transition-transform duration-300"
+      >
+        <!-- Logo -->
+        <div class="px-6 py-5 border-b border-gray-800">
+          <div class="flex items-center space-x-3">
+            <div
+              class="w-10 h-10 bg-primary rounded-lg flex items-center justify-center"
+            >
+              <i class="fa-solid fa-book-open text-xl"></i>
+            </div>
+            <div>
+              <h1 class="text-lg font-bold">Digital Library</h1>
+              <p class="text-xs text-gray-400">v2.0</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Navigation Menu -->
+        <nav class="flex-1 px-3 py-4 overflow-y-auto">
+          <p class="px-4 text-xs font-semibold text-gray-500 uppercase tracking-wider mb-3">
+            Browse
+          </p>
+          <div class="space-y-1">
+            <button
+              id="nav-all"
+              class="nav-btn w-full flex items-center px-4 py-3 text-sm font-medium bg-primary rounded-lg transition"
+              data-view="all"
+            >
+              <i class="fa-solid fa-books w-5 mr-3"></i>
+              <span>All Books</span>
+              <span id="nav-all-count" class="ml-auto bg-white/20 px-2 py-0.5 rounded-full text-xs">0</span>
+            </button>
+            <button
+              id="nav-reading"
+              class="nav-btn w-full flex items-center px-4 py-3 text-sm text-gray-300 hover:bg-gray-800 hover:text-white rounded-lg transition"
+              data-view="reading"
+            >
+              <i class="fa-solid fa-book-open-reader w-5 mr-3"></i>
+              <span>Currently Reading</span>
+              <span id="nav-reading-count" class="ml-auto bg-yellow-500/20 text-yellow-400 px-2 py-0.5 rounded-full text-xs">0</span>
+            </button>
+            <button
+              id="nav-read"
+              class="nav-btn w-full flex items-center px-4 py-3 text-sm text-gray-300 hover:bg-gray-800 hover:text-white rounded-lg transition"
+              data-view="read"
+            >
+              <i class="fa-solid fa-check-double w-5 mr-3"></i>
+              <span>Finished</span>
+              <span id="nav-read-count" class="ml-auto bg-green-500/20 text-green-400 px-2 py-0.5 rounded-full text-xs">0</span>
+            </button>
+            <button
+              id="nav-unread"
+              class="nav-btn w-full flex items-center px-4 py-3 text-sm text-gray-300 hover:bg-gray-800 hover:text-white rounded-lg transition"
+              data-view="unread"
+            >
+              <i class="fa-solid fa-clock w-5 mr-3"></i>
+              <span>To Read</span>
+              <span id="nav-unread-count" class="ml-auto bg-gray-500/20 text-gray-400 px-2 py-0.5 rounded-full text-xs">0</span>
+            </button>
+          </div>
+
+          <div class="mt-6 pt-6 border-t border-gray-800">
+            <p class="px-4 text-xs font-semibold text-gray-500 uppercase tracking-wider mb-3">
+              Categories
+            </p>
+            <div id="categories-filter" class="space-y-1 max-h-48 overflow-y-auto">
+              <!-- Categories will be dynamically populated -->
+            </div>
+          </div>
+
+          <div class="mt-6 pt-6 border-t border-gray-800">
+            <p class="px-4 text-xs font-semibold text-gray-500 uppercase tracking-wider mb-3">
+              Quick Actions
+            </p>
+            <div class="space-y-1">
+              <button
+                id="sidebar-add-book"
+                class="w-full flex items-center px-4 py-2 text-sm text-gray-300 hover:bg-gray-800 hover:text-white rounded-lg transition"
+              >
+                <i class="fa-solid fa-plus w-5 mr-3"></i>
+                <span>Add New Book</span>
+              </button>
+              <button
+                id="sidebar-achievements"
+                class="w-full flex items-center px-4 py-2 text-sm text-gray-300 hover:bg-gray-800 hover:text-white rounded-lg transition"
+              >
+                <i class="fa-solid fa-trophy w-5 mr-3"></i>
+                <span>Achievements</span>
+              </button>
+            </div>
+          </div>
+        </nav>
+
+        <!-- App Info -->
+        <div class="px-4 py-4 border-t border-gray-800">
+          <div class="flex items-center space-x-3">
+            <div class="w-10 h-10 bg-linear-to-br from-primary to-blue-600 rounded-full flex items-center justify-center">
+              <i class="fa-solid fa-book-bookmark text-white"></i>
+            </div>
+            <div class="flex-1 min-w-0">
+              <p class="text-sm font-medium truncate">Digital Library</p>
+              <p class="text-xs text-gray-400 truncate">Track your reading journey</p>
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Main Content Area -->
+      <div class="flex-1 flex flex-col lg:ml-64 transition-all duration-300">
+        <!-- Top Header -->
+        <header class="bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 sticky top-0 z-10 transition-colors duration-300">
+          <div class="px-4 lg:px-6 py-4">
+            <div class="flex items-center justify-between">
+              <!-- Mobile Menu Button -->
+              <button
+                id="mobile-menu-btn"
+                class="lg:hidden p-2 text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition mr-3"
+                onclick="toggleMobileMenu()"
+              >
+                <i class="fa-solid fa-bars text-xl"></i>
+              </button>
+              
+              <div class="flex-1 max-w-2xl">
+                <div class="relative">
+                  <input
+                    type="text"
+                    id="search-input"
+                    placeholder="Search books, authors, categories..."
+                    class="w-full pl-10 pr-4 py-2 bg-gray-50 dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-lg focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary focus:ring-opacity-20 dark:text-white dark:placeholder-gray-400 transition-colors"
+                  />
+                  <i
+                    class="fa-solid fa-search absolute left-3 top-3 text-gray-400"
+                  ></i>
+                </div>
+              </div>
+              <div class="flex items-center space-x-2 lg:space-x-4 ml-4 lg:ml-6">
+                <!-- Dark Mode Toggle -->
+                <button
+                  id="theme-toggle"
+                  class="p-2 text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition"
+                  title="Toggle dark mode"
+                >
+                  <i id="theme-icon-moon" class="fa-solid fa-moon text-lg"></i>
+                  <i id="theme-icon-sun" class="fa-solid fa-sun text-lg hidden"></i>
+                </button>
+                <button
+                  class="relative p-2 text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition hidden sm:block"
+                >
+                  <i class="fa-solid fa-bell text-lg"></i>
+                  <span
+                    class="absolute top-1 right-1 w-2 h-2 bg-red-500 rounded-full"
+                  ></span>
+                </button>
+                <button
+                  class="p-2 text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition hidden sm:block"
+                >
+                  <i class="fa-solid fa-cog text-lg"></i>
+                </button>
+                <button
+                  id="add-book-btn"
+                  class="bg-primary text-white px-3 lg:px-4 py-2 rounded-lg hover:bg-blue-600 transition flex items-center"
+                >
+                  <i class="fa-solid fa-plus lg:mr-2"></i>
+                  <span class="text-sm font-medium hidden lg:inline">Add Book</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </header>
+
+        <!-- Main Content -->
+        <main class="flex-1 overflow-y-auto bg-gray-50 dark:bg-gray-900 transition-colors duration-300">
+          <!-- Add Book Modal -->
+          <div id="add-book-modal" class="fixed inset-0 z-50 hidden">
+            <div class="absolute inset-0 bg-black/50 backdrop-blur-sm" onclick="closeAddBookModal()"></div>
+            <div class="absolute inset-4 lg:inset-auto lg:top-1/2 lg:left-1/2 lg:-translate-x-1/2 lg:-translate-y-1/2 lg:w-full lg:max-w-2xl lg:max-h-[90vh] bg-white dark:bg-gray-800 rounded-2xl shadow-2xl overflow-hidden flex flex-col animate-modal-in">
+              <div class="flex items-center justify-between p-6 border-b border-gray-200 dark:border-gray-700">
+                <div class="flex items-center">
+                  <div class="w-10 h-10 bg-primary/10 rounded-lg flex items-center justify-center mr-3">
+                    <i class="fa-solid fa-book-medical text-primary text-xl"></i>
+                  </div>
+                  <div>
+                    <h2 id="modal-title" class="font-bold text-xl text-gray-800 dark:text-white">Add New Book</h2>
+                    <p class="text-sm text-gray-500 dark:text-gray-400">Fill in the book details</p>
+                  </div>
+                </div>
+                <button onclick="closeAddBookModal()" class="p-2 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition">
+                  <i class="fa-solid fa-times text-gray-500 dark:text-gray-400 text-xl"></i>
+                </button>
+              </div>
+              
+              <div class="flex-1 overflow-y-auto p-6">
+                <form id="add-book-form" class="space-y-4">
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <label class="block text-sm font-semibold mb-2 text-gray-700 dark:text-gray-300">Book Title *</label>
+                      <input
+                        type="text"
+                        id="book-title"
+                        placeholder="Enter book title"
+                        class="w-full px-4 py-3 border border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:outline-none focus:border-primary transition"
+                        required
+                      />
+                    </div>
+                    <div>
+                      <label class="block text-sm font-semibold mb-2 text-gray-700 dark:text-gray-300">Author Name *</label>
+                      <input
+                        type="text"
+                        id="book-author"
+                        placeholder="Enter author name"
+                        class="w-full px-4 py-3 border border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:outline-none focus:border-primary transition"
+                        required
+                      />
+                    </div>
+                  </div>
+
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <label class="block text-sm font-semibold mb-2 text-gray-700 dark:text-gray-300">ISBN</label>
+                      <input
+                        type="text"
+                        id="book-isbn"
+                        placeholder="Enter ISBN"
+                        class="w-full px-4 py-3 border border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:outline-none focus:border-primary transition"
+                      />
+                    </div>
+                    <div>
+                      <label class="block text-sm font-semibold mb-2 text-gray-700 dark:text-gray-300">Publication Year</label>
+                      <input
+                        type="number"
+                        id="book-year"
+                        placeholder="2024"
+                        class="w-full px-4 py-3 border border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:outline-none focus:border-primary transition"
+                      />
+                    </div>
+                  </div>
+
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <label class="block text-sm font-semibold mb-2 text-gray-700 dark:text-gray-300">Category</label>
+                      <select
+                        id="book-category"
+                        class="w-full px-4 py-3 border border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:outline-none focus:border-primary transition"
+                      >
+                        <option value="">Select category</option>
+                        <option value="Fiction">Fiction</option>
+                        <option value="Non-Fiction">Non-Fiction</option>
+                        <option value="Science Fiction">Science Fiction</option>
+                        <option value="Mystery">Mystery</option>
+                        <option value="Biography">Biography</option>
+                        <option value="History">History</option>
+                        <option value="Romance">Romance</option>
+                        <option value="Self-Help">Self-Help</option>
+                        <option value="Fantasy">Fantasy</option>
+                        <option value="Horror">Horror</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label class="block text-sm font-semibold mb-2 text-gray-700 dark:text-gray-300">Pages</label>
+                      <input
+                        type="number"
+                        id="book-pages"
+                        placeholder="Number of pages"
+                        class="w-full px-4 py-3 border border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:outline-none focus:border-primary transition"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label class="block text-sm font-semibold mb-2 text-gray-700 dark:text-gray-300">Description</label>
+                    <textarea
+                      id="book-description"
+                      placeholder="Enter book description..."
+                      rows="2"
+                      class="w-full px-4 py-3 border border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:outline-none focus:border-primary transition resize-none"
+                    ></textarea>
+                  </div>
+
+                  <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div>
+                      <label class="block text-sm font-semibold mb-2 text-gray-700 dark:text-gray-300">Publisher</label>
+                      <input
+                        type="text"
+                        id="book-publisher"
+                        placeholder="Publisher name"
+                        class="w-full px-4 py-3 border border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:outline-none focus:border-primary transition"
+                      />
+                    </div>
+                    <div>
+                      <label class="block text-sm font-semibold mb-2 text-gray-700 dark:text-gray-300">Language</label>
+                      <select
+                        id="book-language"
+                        class="w-full px-4 py-3 border border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:outline-none focus:border-primary transition"
+                      >
+                        <option>English</option>
+                        <option>Spanish</option>
+                        <option>French</option>
+                        <option>German</option>
+                        <option>Arabic</option>
+                        <option>Other</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label class="block text-sm font-semibold mb-2 text-gray-700 dark:text-gray-300">Format</label>
+                      <select
+                        id="book-format"
+                        class="w-full px-4 py-3 border border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:outline-none focus:border-primary transition"
+                      >
+                        <option>Hardcover</option>
+                        <option>Paperback</option>
+                        <option>E-book</option>
+                        <option>Audiobook</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label class="block text-sm font-semibold mb-2 text-gray-700 dark:text-gray-300">Reading Status</label>
+                    <select
+                      id="book-status"
+                      class="w-full px-4 py-3 border border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:outline-none focus:border-primary transition"
+                    >
+                      <option value="unread">Unread</option>
+                      <option value="reading">Currently Reading</option>
+                      <option value="read">Finished</option>
+                    </select>
+                  </div>
+                </form>
+              </div>
+              
+              <div class="p-6 border-t border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800/50">
+                <div class="flex space-x-3">
+                  <button
+                    type="button"
+                    onclick="submitBookForm()"
+                    class="flex-1 bg-primary text-white py-3 rounded-lg font-semibold hover:bg-blue-600 transition flex items-center justify-center"
+                  >
+                    <i class="fa-solid fa-plus mr-2"></i><span id="submit-btn-text">Add Book</span>
+                  </button>
+                  <button
+                    type="button"
+                    onclick="closeAddBookModal()"
+                    class="px-6 bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300 py-3 rounded-lg font-semibold hover:bg-gray-300 dark:hover:bg-gray-600 transition"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="p-4 lg:p-6">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+              <div id="main-section" class="lg:col-span-8">
+                <div
+                  id="book-list-section"
+                  class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl p-4 lg:p-6 shadow-sm transition-colors duration-300"
+                >
+                  <div class="flex flex-col sm:flex-row sm:items-center justify-between mb-5 gap-4">
+                    <div>
+                      <h2 class="font-bold text-xl text-gray-800 dark:text-white">
+                        My Library
+                      </h2>
+                      <p class="text-sm text-gray-600 dark:text-gray-400 mt-1">
+                        Manage your book collection
+                      </p>
+                    </div>
+                    <div class="flex items-center space-x-2">
+                      <!-- Sort Dropdown -->
+                      <div class="relative">
+                        <button
+                          id="sort-btn"
+                          class="px-3 py-2 border border-gray-200 dark:border-gray-600 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 transition flex items-center text-gray-700 dark:text-gray-300"
+                        >
+                          <i class="fa-solid fa-sort mr-2"></i>
+                          <span class="hidden sm:inline">Sort</span>
+                        </button>
+                        <div id="sort-dropdown" class="absolute right-0 mt-2 w-48 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-lg z-20 hidden">
+                          <div class="py-1">
+                            <button class="sort-option w-full px-4 py-2 text-left text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700" data-sort="title">
+                              <i class="fa-solid fa-font mr-2"></i>Title (A-Z)
+                            </button>
+                            <button class="sort-option w-full px-4 py-2 text-left text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700" data-sort="title-desc">
+                              <i class="fa-solid fa-font mr-2"></i>Title (Z-A)
+                            </button>
+                            <button class="sort-option w-full px-4 py-2 text-left text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700" data-sort="author">
+                              <i class="fa-solid fa-user mr-2"></i>Author (A-Z)
+                            </button>
+                            <button class="sort-option w-full px-4 py-2 text-left text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700" data-sort="rating">
+                              <i class="fa-solid fa-star mr-2"></i>Rating (High-Low)
+                            </button>
+                            <button class="sort-option w-full px-4 py-2 text-left text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700" data-sort="date">
+                              <i class="fa-solid fa-calendar mr-2"></i>Date Added
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                      <!-- View Toggle -->
+                      <div class="flex border border-gray-200 dark:border-gray-600 rounded-lg overflow-hidden">
+                        <button
+                          id="grid-view-btn"
+                          class="px-3 py-2 hover:bg-gray-100 dark:hover:bg-gray-700 transition text-gray-700 dark:text-gray-300"
+                          title="Grid View"
+                        >
+                          <i class="fa-solid fa-th-large"></i>
+                        </button>
+                        <button
+                          id="list-view-btn"
+                          class="px-3 py-2 bg-gray-100 dark:bg-gray-700 transition text-gray-700 dark:text-gray-300"
+                          title="List View"
+                        >
+                          <i class="fa-solid fa-list"></i>
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div id="book-list-items" class="space-y-3 transition-all duration-300">
+                    <!-- Books will be dynamically rendered by JavaScript -->
+                  </div>
+
+                  <!-- Empty State -->
+                  <div id="empty-state" class="text-center py-16">
+                    <div class="w-28 h-28 bg-gradient-to-br from-primary/20 to-blue-100 dark:from-primary/30 dark:to-blue-900/30 rounded-full flex items-center justify-center mx-auto mb-6 animate-pulse-slow">
+                      <i class="fa-solid fa-book-open text-primary text-5xl"></i>
+                    </div>
+                    <h3 class="text-2xl font-bold text-gray-800 dark:text-white mb-3">Your library is empty</h3>
+                    <p class="text-gray-600 dark:text-gray-400 mb-8 max-w-md mx-auto">Start your reading journey by adding your first book. Track your progress, rate your favorites, and build your personal library.</p>
+                    <button onclick="openAddBookModal()" class="px-8 py-4 bg-primary text-white rounded-xl font-semibold hover:bg-blue-600 hover:scale-105 transition-all duration-300 inline-flex items-center shadow-lg shadow-primary/30">
+                      <i class="fa-solid fa-plus mr-2"></i>
+                      Add Your First Book
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <div id="sidebar-right" class="lg:col-span-4 space-y-4">
+                 <div
+                  id="quick-stats-card"
+                  class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl shadow-sm p-4 transition-colors duration-300"
+                >
+                  <h3 class="font-bold text-base mb-4 text-gray-800 dark:text-white">
+                    Quick Stats
+                  </h3>
+                  <div class="grid grid-cols-3 lg:grid-cols-1 gap-4">
+                    <div class="flex items-center p-3 bg-primary/5 dark:bg-primary/10 rounded-lg">
+                      <div
+                        class="w-10 h-10 bg-primary rounded-lg flex items-center justify-center mr-3 shrink-0"
+                      >
+                        <i class="fa-solid fa-book text-white"></i>
+                      </div>
+                      <div>
+                        <p class="text-xs text-gray-600 dark:text-gray-400">Total Books</p>
+                        <p id="total-books-count" class="font-bold text-lg text-gray-800 dark:text-white">0</p>
+                      </div>
+                    </div>
+                    <div class="flex items-center p-3 bg-green-50 dark:bg-green-900/20 rounded-lg">
+                      <div
+                        class="w-10 h-10 bg-accent rounded-lg flex items-center justify-center mr-3 shrink-0"
+                      >
+                        <i class="fa-solid fa-check text-white"></i>
+                      </div>
+                      <div>
+                        <p class="text-xs text-gray-600 dark:text-gray-400">Books Read</p>
+                        <p id="books-read-count" class="font-bold text-lg text-gray-800 dark:text-white">0</p>
+                      </div>
+                    </div>
+                    <div class="flex items-center p-3 bg-yellow-50 dark:bg-yellow-900/20 rounded-lg">
+                      <div
+                        class="w-10 h-10 bg-yellow-500 rounded-lg flex items-center justify-center mr-3 shrink-0"
+                      >
+                        <i class="fa-solid fa-clock text-white"></i>
+                      </div>
+                      <div>
+                        <p class="text-xs text-gray-600 dark:text-gray-400">In Progress</p>
+                        <p id="in-progress-count" class="font-bold text-lg text-gray-800 dark:text-white">0</p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                
+                <div
+                  id="top-authors"
+                  class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl shadow-sm p-4 transition-colors duration-300"
+                >
+                  <h3 class="font-bold text-base mb-4 text-gray-800 dark:text-white">
+                    Top Authors
+                  </h3>
+                  <div id="top-authors-list" class="space-y-3">
+                    <!-- Top authors will be dynamically rendered by JavaScript -->
+                  </div>
+                  
+                  <!-- Empty State for Top Authors -->
+                  <div id="top-authors-empty" class="text-center py-6">
+                    <div class="w-14 h-14 bg-gray-100 dark:bg-gray-700 rounded-full flex items-center justify-center mx-auto mb-3">
+                      <i class="fa-solid fa-user-pen text-gray-400 dark:text-gray-500 text-xl"></i>
+                    </div>
+                    <p class="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-1">No authors yet</p>
+                    <p class="text-xs text-gray-500 dark:text-gray-400">Add books to see top authors</p>
+                  </div>
+                </div>
+
+                <div
+                  id="currently-reading"
+                  class="bg-gradient-to-br from-blue-50 to-indigo-100 dark:from-blue-900/30 dark:to-indigo-900/30 border border-gray-200 dark:border-gray-700 rounded-xl shadow-sm p-4 transition-colors duration-300"
+                >
+                  <h3 class="font-bold text-base mb-3 text-gray-800 dark:text-white">
+                    <i class="fa-solid fa-book-open-reader mr-2 text-primary"></i>Currently Reading
+                  </h3>
+                  <div id="currently-reading-list" class="space-y-3">
+                    <!-- Currently reading books will be dynamically rendered by JavaScript -->
+                  </div>
+                  
+                  <!-- Empty State for Currently Reading -->
+                  <div id="currently-reading-empty" class="bg-white dark:bg-gray-800 rounded-lg p-6 text-center shadow-sm">
+                    <div class="w-14 h-14 bg-blue-100 dark:bg-blue-900/50 rounded-full flex items-center justify-center mx-auto mb-3">
+                      <i class="fa-solid fa-book-reader text-primary text-xl"></i>
+                    </div>
+                    <p class="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-1">Nothing in progress</p>
+                    <p class="text-xs text-gray-500 dark:text-gray-400">Start reading a book to track your progress</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div id="achievements-section" class="py-8 lg:py-12 bg-gray-100 dark:bg-gray-800/50 transition-colors duration-300">
+            <div class="max-w-7xl mx-auto px-4 lg:px-6">
+              <div class="text-center mb-8">
+                <h2 class="text-2xl lg:text-3xl font-bold text-gray-800 dark:text-white mb-2">
+                  Your Achievements
+                </h2>
+                <p class="text-gray-600 dark:text-gray-400">
+                  Unlock badges as you reach reading milestones
+                </p>
+              </div>
+
+              <div id="achievements-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4 lg:gap-6">
+                <!-- Achievements will be dynamically rendered by JavaScript -->
+              </div>
+            </div>
+          </div>
+        </main>
+      </div>
+    </div>
+
+    <script src="./src/js/main.js" type="module"></script>
+  </body>
+</html>
